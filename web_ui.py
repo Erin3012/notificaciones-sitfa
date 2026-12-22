@@ -561,13 +561,31 @@ class Handler(BaseHTTPRequestHandler):
             self.send_json({"ok": False, "error": str(exc)}, HTTPStatus.INTERNAL_SERVER_ERROR)
 
 
+def create_server():
+    try:
+        return ThreadingHTTPServer((HOST, PORT), Handler)
+    except OSError as exc:
+        print(f"Puerto {PORT} no disponible ({exc}). Buscando un puerto libre...")
+        return ThreadingHTTPServer((HOST, 0), Handler)
+
+
 def main():
     from actualizador import verificar_actualizacion_obligatoria
 
     if not verificar_actualizacion_obligatoria():
         return
-    server = ThreadingHTTPServer((HOST, PORT), Handler)
-    url = f"http://{HOST}:{PORT}"
+    try:
+        server = create_server()
+    except OSError as exc:
+        from tkinter import messagebox
+
+        messagebox.showerror(
+            "Robot SITFA",
+            f"No se pudo iniciar la interfaz local.\n\n{exc}\n\n"
+            "Consulta con soporte informático si el equipo bloquea las conexiones locales.",
+        )
+        return
+    url = f"http://{HOST}:{server.server_port}"
     print(f"SITFA UI disponible en {url}")
     print("Presiona Ctrl+C en esta ventana para cerrar la interfaz.")
     chrome_candidates = [
